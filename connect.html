@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zocial: going back to the app</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self'; img-src 'self'">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Going back to Zocial</h1>
+<p id="says">Facebook sent you here to finish signing in. This page passes its answer to the Zocial app on this PC, and keeps nothing.</p>
+<noscript><p>This page needs JavaScript to do that. Turn it on, then start again in Zocial.</p></noscript>
+</main>
+<script>
+// Facebook only sends people back to an address that starts with https, and the app waits on this PC. "state" starts with the
+// app's own port. The app checks the rest of it, so an answer that isn't its own is turned away.
+function onward(search) {
+  var got = new URLSearchParams(search);
+  var state = /^(\d{4,5})\.([\w-]{20,200})$/.exec(got.get('state') || '');
+  if (!state || Number(state[1]) < 1024 || Number(state[1]) > 65535) return null;
+  var to = new URLSearchParams({ state: state[2] });
+  ['code', 'error', 'error_reason', 'error_description', 'error_message'].forEach(function (name) {
+    if (got.get(name)) to.set(name, got.get(name));
+  });
+  if (!to.has('code') && !to.has('error')) to.set('error', got.get('error_code') || 'no_answer');
+  return 'http://127.0.0.1:' + Number(state[1]) + '/?' + to;
+}
+var next = onward(location.search);
+if (next) location.replace(next);
+else document.getElementById('says').textContent = 'There is no sign-in to finish here. Open Zocial, choose Connect an account, and start from there.';
+</script>
+</body>
+</html>
